@@ -1,0 +1,7 @@
+{
+  "name": "UAO-Connect-Ionic",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}
