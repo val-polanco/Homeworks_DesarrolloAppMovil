@@ -2,91 +2,140 @@ import {
   IonContent,
   IonIcon,
   IonPage,
+  IonToast,
 } from "@ionic/react";
 
 import {
   sendOutline,
 } from "ionicons/icons";
 
-import { useState } from "react";
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import { useAuth } from "../context/AuthContext";
+
+import {
+  sendChatMessage,
+  subscribeToMessages,
+  type ChatMessage,
+} from "../services/messages";
 
 import "./Comunidad.css";
 
-interface Message {
-  id: number;
-  userName: string;
-  text: string;
-  time: string;
-  own?: boolean;
-  initials?: string;
-}
+const getInitials = (
+  name: string
+) => {
+  return name
+    .split(" ")
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+};
 
-const initialMessages: Message[] = [
-  {
-    id: 1,
-    userName: "Valeria",
-    text: "¿Alguien sabe si el ascensor del edificio académico sigue dañado?",
-    time: "7:16 p. m.",
-    own: true,
-  },
-  {
-    id: 2,
-    userName: "Carlos",
-    text: "Sí, todavía está fuera de servicio.",
-    time: "7:18 p. m.",
-    initials: "CR",
-  },
-  {
-    id: 3,
-    userName: "Laura",
-    text: "El de la biblioteca sí está funcionando.",
-    time: "7:21 p. m.",
-    initials: "LM",
-  },
-];
+const getMessageTime = (
+  message: ChatMessage
+) => {
+  if (!message.createdAt) {
+    return "Ahora";
+  }
 
-const Comunidad: React.FC = () => {
-  const [messages, setMessages] =
-    useState<Message[]>(initialMessages);
-
-  const [text, setText] = useState("");
-
-  const sendMessage = () => {
-    const cleanText = text.trim();
-
-    if (!cleanText) return;
-
-    const newMessage: Message = {
-      id: Date.now(),
-      userName: "Valeria",
-      text: cleanText,
-      time: new Date().toLocaleTimeString("es-CO", {
+  return message.createdAt
+    .toDate()
+    .toLocaleTimeString(
+      "es-CO",
+      {
         hour: "numeric",
         minute: "2-digit",
-      }),
-      own: true,
-    };
+      }
+    );
+};
 
-    setMessages((current) => [
-      ...current,
-      newMessage,
-    ]);
+const Comunidad: React.FC = () => {
+  const { user } = useAuth();
 
-    setText("");
+  const [messages, setMessages] =
+    useState<ChatMessage[]>([]);
+
+  const [text, setText] =
+    useState("");
+
+  const [sending, setSending] =
+    useState(false);
+
+  const [showToast, setShowToast] =
+    useState(false);
+
+  useEffect(() => {
+    const unsubscribe =
+      subscribeToMessages(
+        (firebaseMessages) => {
+          setMessages(
+            firebaseMessages
+          );
+        }
+      );
+
+    return unsubscribe;
+  }, []);
+
+  const sendMessage = async () => {
+    const cleanText =
+      text.trim();
+
+    if (
+      !cleanText ||
+      !user ||
+      sending
+    ) {
+      return;
+    }
+
+    try {
+      setSending(true);
+
+      await sendChatMessage(
+        user.uid,
+        user.displayName ??
+          user.email ??
+          "Usuario UAO",
+        cleanText
+      );
+
+      setText("");
+    } catch (error) {
+      console.error(
+        "Error enviando mensaje:",
+        error
+      );
+
+      setShowToast(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
     <IonPage>
-      <IonContent fullscreen className="community-page">
-
+      <IonContent
+        fullscreen
+        className="community-page"
+      >
         <div className="community-layout">
 
           <header className="community-header">
-            <h1>Comunidad UAO</h1>
+
+            <h1>
+              Comunidad UAO
+            </h1>
 
             <p>
-              Información compartida por estudiantes
+              Información compartida
+              por estudiantes
             </p>
+
           </header>
 
           <div className="community-date">
@@ -95,79 +144,135 @@ const Comunidad: React.FC = () => {
 
           <section className="messages-container">
 
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`message-row ${
-                  message.own
-                    ? "own-message-row"
-                    : ""
-                }`}
-              >
-                {!message.own && (
-                  <div className="message-avatar">
-                    {message.initials}
-                  </div>
-                )}
+            {messages.length === 0 && (
+              <p>
+                Todavía no hay mensajes.
+                Sé el primero en escribir.
+              </p>
+            )}
 
-                <div
-                  className={`message-content ${
-                    message.own
-                      ? "own-message-content"
-                      : ""
-                  }`}
-                >
-                  {!message.own && (
-                    <strong className="message-name">
-                      {message.userName}
-                    </strong>
-                  )}
+            {messages.map(
+              (message) => {
+                const own =
+                  message.userId ===
+                  user?.uid;
 
+                return (
                   <div
-                    className={`message-bubble ${
-                      message.own
-                        ? "own-message"
-                        : "other-message"
+                    key={message.id}
+                    className={`message-row ${
+                      own
+                        ? "own-message-row"
+                        : ""
                     }`}
                   >
-                    {message.text}
-                  </div>
 
-                  <span className="message-time">
-                    {message.time}
-                  </span>
-                </div>
-              </div>
-            ))}
+                    {!own && (
+                      <div className="message-avatar">
+                        {getInitials(
+                          message.userName
+                        )}
+                      </div>
+                    )}
+
+                    <div
+                      className={`message-content ${
+                        own
+                          ? "own-message-content"
+                          : ""
+                      }`}
+                    >
+
+                      {!own && (
+                        <strong className="message-name">
+                          {
+                            message.userName
+                          }
+                        </strong>
+                      )}
+
+                      <div
+                        className={`message-bubble ${
+                          own
+                            ? "own-message"
+                            : "other-message"
+                        }`}
+                      >
+                        {message.text}
+                      </div>
+
+                      <span className="message-time">
+                        {getMessageTime(
+                          message
+                        )}
+                      </span>
+
+                    </div>
+
+                  </div>
+                );
+              }
+            )}
 
           </section>
 
           <div className="chat-input-area">
+
             <input
               type="text"
               value={text}
               onChange={(event) =>
-                setText(event.target.value)
+                setText(
+                  event.target.value
+                )
               }
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (
+                  event.key ===
+                    "Enter" &&
+                  !sending
+                ) {
                   sendMessage();
                 }
               }}
               placeholder="Escribe un mensaje..."
+              maxLength={300}
             />
 
             <button
               type="button"
               onClick={sendMessage}
-              disabled={!text.trim()}
+              disabled={
+                !text.trim() ||
+                sending
+              }
             >
-              <IonIcon icon={sendOutline} />
-              <span>Enviar</span>
+              <IonIcon
+                icon={sendOutline}
+              />
+
+              <span>
+                {sending
+                  ? "Enviando..."
+                  : "Enviar"}
+              </span>
             </button>
+
           </div>
 
         </div>
+
+        <IonToast
+          isOpen={showToast}
+          message="No se pudo enviar el mensaje"
+          color="danger"
+          duration={2000}
+          position="top"
+          onDidDismiss={() =>
+            setShowToast(false)
+          }
+        />
+
       </IonContent>
     </IonPage>
   );
