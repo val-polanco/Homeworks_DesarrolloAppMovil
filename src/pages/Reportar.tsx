@@ -25,6 +25,12 @@ import { useState } from "react";
 
 import { Geolocation } from "@capacitor/geolocation";
 
+import {
+  Camera,
+  CameraResultType,
+  CameraSource,
+} from "@capacitor/camera";
+
 import { useAuth } from "../context/AuthContext";
 import { createReport } from "../services/reports";
 
@@ -93,8 +99,11 @@ const Reportar: React.FC = () => {
   const [description, setDescription] =
     useState("");
 
-  const [photoSelected, setPhotoSelected] =
-    useState(false);
+  const [photoUrl, setPhotoUrl] =
+  useState<string | null>(null);
+
+  const [takingPhoto, setTakingPhoto] =
+  useState(false);
 
   const [latitude, setLatitude] =
     useState<number | null>(null);
@@ -164,6 +173,47 @@ const updateLocation = async () => {
   }
 };
 
+const takePhoto = async () => {
+  try {
+    setTakingPhoto(true);
+
+    const photo =
+      await Camera.getPhoto({
+        quality: 80,
+        allowEditing: false,
+        resultType:
+          CameraResultType.DataUrl,
+        source:
+          CameraSource.Prompt,
+      });
+
+    if (photo.dataUrl) {
+      setPhotoUrl(photo.dataUrl);
+
+      setToastMessage(
+        "Foto tomada correctamente"
+      );
+
+      setToastColor("success");
+      setShowToast(true);
+    }
+  } catch (error) {
+    console.error(
+      "Error tomando foto:",
+      error
+    );
+
+    setToastMessage(
+      "No se pudo tomar la foto"
+    );
+
+    setToastColor("danger");
+    setShowToast(true);
+  } finally {
+    setTakingPhoto(false);
+  }
+};
+
   const publishReport = async () => {
     if (!canPublish) return;
 
@@ -219,7 +269,7 @@ const updateLocation = async () => {
 
       setSelectedCategory("");
       setDescription("");
-      setPhotoSelected(false);
+      setPhotoUrl(null);
       setLatitude(null);
       setLongitude(null);
     } catch (error) {
@@ -417,35 +467,51 @@ const updateLocation = async () => {
               <span> (opcional)</span>
             </h2>
 
-            <button
-              type="button"
-              className={`camera-box ${
-                photoSelected
-                  ? "photo-selected"
-                  : ""
-              }`}
-              onClick={() =>
-                setPhotoSelected(
-                  !photoSelected
-                )
-              }
-            >
-              <IonIcon
-                icon={cameraOutline}
-              />
+<button
+  type="button"
+  className={`camera-box ${
+    photoUrl
+      ? "photo-selected"
+      : ""
+  }`}
+  onClick={takePhoto}
+  disabled={takingPhoto}
+>
+  {photoUrl ? (
+    <>
+      <img
+        src={photoUrl}
+        alt="Evidencia del reporte"
+        style={{
+          width: "100%",
+          maxHeight: "220px",
+          objectFit: "cover",
+          borderRadius: "18px",
+        }}
+      />
 
-              <strong>
-                {photoSelected
-                  ? "Foto seleccionada"
-                  : "Tomar foto"}
-              </strong>
+      <strong>
+        Foto seleccionada
+      </strong>
 
-              {photoSelected && (
-                <small>
-                  Evidencia lista para adjuntar
-                </small>
-              )}
-            </button>
+      <small>
+        Toca para cambiar la foto
+      </small>
+    </>
+  ) : (
+    <>
+      <IonIcon
+        icon={cameraOutline}
+      />
+
+      <strong>
+        {takingPhoto
+          ? "Abriendo cámara..."
+          : "Tomar foto"}
+      </strong>
+    </>
+  )}
+</button>
 
           </section>
 
