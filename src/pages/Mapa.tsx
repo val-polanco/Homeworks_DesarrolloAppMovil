@@ -2,6 +2,7 @@ import {
   IonContent,
   IonIcon,
   IonPage,
+  IonToast,
 } from "@ionic/react";
 
 import {
@@ -11,97 +12,228 @@ import {
   warningOutline,
 } from "ionicons/icons";
 
-import { useState } from "react";
+import {
+  useEffect,
+  useState,
+} from "react";
 
 import campusMap from "../assets/campus-map.png";
 
+import { useAuth } from "../context/AuthContext";
+
+import {
+  confirmReport,
+  resolveReport,
+  subscribeToReports,
+  type Report,
+} from "../services/reports";
+
 import "./Mapa.css";
 
-type ReportStatus = "reported" | "reviewing" | "resolved";
+type ReportStatus =
+  | "reported"
+  | "reviewing"
+  | "resolved";
 
-interface MapReport {
-  id: number;
-  title: string;
-  location: string;
-  description: string;
-  status: ReportStatus;
-  x: number;
-  y: number;
-  confirmations: number;
-}
-
-const reports: MapReport[] = [
-  {
-    id: 1,
-    title: "Ascensor fuera de servicio",
-    location: "Bloque A4",
-    description: "El ascensor no responde y las puertas no abren.",
-    status: "reported",
-    x: 80,
-    y: 20,
-    confirmations: 4,
-  },
-  {
-    id: 2,
-    title: "Bebedero dañado",
-    location: "Bloque A3",
-    description: "El bebedero no está suministrando agua.",
-    status: "reviewing",
-    x: 71,
-    y: 40,
-    confirmations: 3,
-  },
-  {
-    id: 3,
-    title: "Máquina expendedora averiada",
-    location: "Bloque A2",
-    description: "Recibe el dinero pero no entrega el producto.",
-    status: "reported",
-    x: 61,
-    y: 61,
-    confirmations: 6,
-  },
-  {
-    id: 4,
-    title: "Iluminación reparada",
-    location: "Bloque A1",
-    description: "La iluminación del pasillo fue reparada.",
-    status: "resolved",
-    x: 49,
-    y: 80,
-    confirmations: 2,
-  },
-  {
-    id: 5,
-    title: "Mobiliario deteriorado",
-    location: "Ágora",
-    description: "Hay varias sillas con daños visibles.",
-    status: "reported",
-    x: 44,
-    y: 57,
-    confirmations: 5,
-  },
-];
-
-const statusText: Record<ReportStatus, string> = {
+const statusText: Record<
+  ReportStatus,
+  string
+> = {
   reported: "Reportado",
   reviewing: "En revisión",
   resolved: "Resuelto",
 };
 
+const getSafeStatus = (
+  status: string
+): ReportStatus => {
+  if (
+    status === "reviewing" ||
+    status === "resolved"
+  ) {
+    return status;
+  }
+
+  return "reported";
+};
+
+const getCategoryName = (
+  category: string
+) => {
+  switch (category) {
+    case "ascensor":
+      return "Ascensor";
+
+    case "bebedero":
+      return "Bebedero";
+
+    case "maquina":
+      return "Máquina expendedora";
+
+    case "bano":
+      return "Baño";
+
+    case "iluminacion":
+      return "Iluminación";
+
+    case "aire":
+      return "Aire acondicionado";
+
+    case "accesibilidad":
+      return "Accesibilidad";
+
+    case "mobiliario":
+      return "Mobiliario";
+
+    default:
+      return "Otro problema";
+  }
+};
+
 const Mapa: React.FC = () => {
-  const [selectedReport, setSelectedReport] =
-    useState<MapReport | null>(null);
+  const { user } = useAuth();
+
+  const [reports, setReports] =
+    useState<Report[]>([]);
+
+  const [
+    selectedReportId,
+    setSelectedReportId,
+  ] = useState<string | null>(null);
+
+  const [showToast, setShowToast] =
+    useState(false);
+
+  const [toastMessage, setToastMessage] =
+    useState("");
+
+  const [toastColor, setToastColor] =
+    useState<"success" | "danger">("success");
+
+  const [confirming, setConfirming] =
+    useState(false);
+
+  const [resolving, setResolving] =
+  useState(false);
+
+  useEffect(() => {
+    const unsubscribe =
+      subscribeToReports(
+        (firebaseReports) => {
+          setReports(firebaseReports);
+        }
+      );
+
+    return unsubscribe;
+  }, []);
+
+  const selectedReport =
+    reports.find(
+      (report) =>
+        report.id === selectedReportId
+    ) ?? null;
+
+  const alreadyConfirmed =
+    !!user &&
+    !!selectedReport?.confirmedBy?.includes(
+      user.uid
+    );
+
+  const handleConfirm = async () => {
+    if (
+      !user ||
+      !selectedReport ||
+      alreadyConfirmed
+    ) {
+      return;
+    }
+
+    try {
+      setConfirming(true);
+
+      await confirmReport(
+        selectedReport.id,
+        user.uid
+      );
+
+      setToastMessage(
+        "Problema confirmado correctamente"
+      );
+
+      setToastColor("success");
+      setShowToast(true);
+    } catch (error) {
+      console.error(
+        "Error confirmando reporte:",
+        error
+      );
+
+      setToastMessage(
+        error instanceof Error
+          ? error.message
+          : "No se pudo confirmar el reporte"
+      );
+
+      setToastColor("danger");
+      setShowToast(true);
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  const handleResolve = async () => {
+  if (
+    !selectedReport ||
+    !user ||
+    selectedReport.userId !== user.uid
+  ) {
+    return;
+  }
+
+  try {
+    setResolving(true);
+
+    await resolveReport(
+      selectedReport.id
+    );
+
+    setToastMessage(
+      "Reporte marcado como resuelto"
+    );
+
+    setToastColor("success");
+    setShowToast(true);
+  } catch (error) {
+    console.error(
+      "Error resolviendo reporte:",
+      error
+    );
+
+    setToastMessage(
+      "No se pudo actualizar el reporte"
+    );
+
+    setToastColor("danger");
+    setShowToast(true);
+  } finally {
+    setResolving(false);
+  }
+};
 
   return (
     <IonPage>
-      <IonContent fullscreen className="map-page">
+      <IonContent
+        fullscreen
+        className="map-page"
+      >
         <div className="map-wrapper">
 
           <div className="map-header">
+
             <h1>Mapa UAO</h1>
 
             <div className="map-legend">
+
               <span>
                 <i className="legend-dot reported" />
                 Reportado
@@ -116,101 +248,204 @@ const Mapa: React.FC = () => {
                 <i className="legend-dot resolved" />
                 Resuelto
               </span>
+
             </div>
+
           </div>
 
-          <button className="location-button">
-            <IonIcon icon={locateOutline} />
+          <button
+            type="button"
+            className="location-button"
+          >
+            <IonIcon
+              icon={locateOutline}
+            />
             Mi ubicación
           </button>
 
-        <div className="campus-map-container">
-            <div className="campus-map-stage">
-                <img
-                    src={campusMap}
-                    alt="Plano del campus UAO"
-                    className="campus-map-image"
-            />
+          <div className="campus-map-container">
 
-            {reports.map((report) => (
-                <button
+            <div className="campus-map-stage">
+
+              <img
+                src={campusMap}
+                alt="Plano del campus UAO"
+                className="campus-map-image"
+              />
+
+              {reports.map((report) => {
+                const status =
+                  getSafeStatus(
+                    report.status
+                  );
+
+                return (
+                  <button
                     key={report.id}
                     type="button"
-                    className={`map-marker ${report.status}`}
+                    className={`map-marker ${status}`}
                     style={{
-                        left: `${report.x}%`,
-                        top: `${report.y}%`,
+                      left: `${
+                        report.mapX ?? 50
+                      }%`,
+                      top: `${
+                        report.mapY ?? 50
+                      }%`,
                     }}
-                onClick={() => setSelectedReport(report)}
-                aria-label={`${report.title} - ${report.location}`}
-                >
-                <IonIcon
-                icon={
-                report.status === "resolved"
-              ? checkmarkCircleOutline
-              : warningOutline
+                    onClick={() =>
+                      setSelectedReportId(
+                        report.id
+                      )
                     }
-            />
-            </button>
-            ))}
+                    aria-label={`${getCategoryName(
+                      report.category
+                    )} - ${
+                      report.locationName
+                    }`}
+                  >
+                    <IonIcon
+                      icon={
+                        status ===
+                        "resolved"
+                          ? checkmarkCircleOutline
+                          : warningOutline
+                      }
+                    />
+                  </button>
+                );
+              })}
 
-            <div
-            className="user-marker"
-            style={{
-            left: "51%",
-            top: "70%",
-            }}
-            >
-            <span />
+              <div
+                className="user-marker"
+                style={{
+                  left: "51%",
+                  top: "70%",
+                }}
+              >
+                <span />
+              </div>
+
             </div>
-            </div>
-        </div>
+
+          </div>
 
           {selectedReport && (
             <div className="report-sheet">
+
               <button
+                type="button"
                 className="close-sheet"
-                onClick={() => setSelectedReport(null)}
+                onClick={() =>
+                  setSelectedReportId(null)
+                }
                 aria-label="Cerrar detalle"
               >
-                <IonIcon icon={closeOutline} />
+                <IonIcon
+                  icon={closeOutline}
+                />
               </button>
 
               <div className="sheet-header">
+
                 <span
-                  className={`sheet-status ${selectedReport.status}`}
+                  className={`sheet-status ${getSafeStatus(
+                    selectedReport.status
+                  )}`}
                 >
-                  {statusText[selectedReport.status]}
+                  {
+                    statusText[
+                      getSafeStatus(
+                        selectedReport.status
+                      )
+                    ]
+                  }
                 </span>
 
-                <h2>{selectedReport.title}</h2>
+                <h2>
+                  {getCategoryName(
+                    selectedReport.category
+                  )}
+                </h2>
 
                 <p className="sheet-location">
-                  {selectedReport.location}
+                  {
+                    selectedReport.locationName
+                  }
                 </p>
+
               </div>
 
               <p className="sheet-description">
-                {selectedReport.description}
+                {
+                  selectedReport.description
+                }
               </p>
 
               <p className="sheet-confirmations">
-                {selectedReport.confirmations} personas confirmaron este problema
+                {
+                  selectedReport.confirmations ??
+                  0
+                }{" "}
+                personas confirmaron este
+                problema
               </p>
 
               <div className="sheet-actions">
-                <button className="confirm-button">
-                  Confirmar problema
+
+                <button
+                  type="button"
+                  className="confirm-button"
+                  onClick={handleConfirm}
+                  disabled={
+                    confirming ||
+                    alreadyConfirmed
+                  }
+                >
+                  {alreadyConfirmed
+                    ? "Ya confirmaste"
+                    : confirming
+                      ? "Confirmando..."
+                      : "Confirmar problema"}
                 </button>
 
-                <button className="details-button">
-                  Ver detalles
-                </button>
+                {user?.uid === selectedReport.userId &&
+                 selectedReport.status !== "resolved" && (
+                   <button
+                     type="button"
+                     className="details-button"
+                      onClick={handleResolve}
+                     disabled={resolving}
+                   
+                   >
+                     
+                     {resolving
+                       
+                       ? "Actualizando..."
+                       
+                       : "Marcar como resuelto"}
+                 
+                  </button>
+                 
+                 )}
+
               </div>
+
             </div>
           )}
 
         </div>
+
+        <IonToast
+          isOpen={showToast}
+          message={toastMessage}
+          duration={2000}
+          position="top"
+          color={toastColor}
+          onDidDismiss={() =>
+            setShowToast(false)
+          }
+        />
+
       </IonContent>
     </IonPage>
   );

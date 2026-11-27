@@ -4,6 +4,11 @@ import {
   IonPage,
 } from "@ionic/react";
 
+import {
+  useEffect,
+  useState,
+} from "react";
+
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -18,43 +23,195 @@ import {
   bulbOutline,
   accessibilityOutline,
   snowOutline,
+  waterOutline,
+  swapVerticalOutline,
+  fastFoodOutline,
+  businessOutline,
+  cubeOutline,
+  constructOutline,
 } from "ionicons/icons";
+
+import {
+  subscribeToReports,
+  type Report,
+} from "../services/reports";
 
 import "./Perfil.css";
 
-const myReports = [
-  {
-    id: 1,
-    title: "Iluminación defectuosa",
-    location: "Zona deportiva",
-    time: "Hace 1 hora",
-    status: "Reportado",
-    statusClass: "reported",
-    icon: bulbOutline,
-  },
-  {
-    id: 2,
-    title: "Rampa de acceso bloqueada",
-    location: "Entrada principal",
-    time: "Hace 3 horas",
-    status: "En revisión",
-    statusClass: "reviewing",
-    icon: accessibilityOutline,
-  },
-  {
-    id: 3,
-    title: "Aire acondicionado ruidoso",
-    location: "Laboratorios",
-    time: "Hace 2 días",
-    status: "Resuelto",
-    statusClass: "resolved",
-    icon: snowOutline,
-  },
-];
+const getCategoryIcon = (
+  category: string
+) => {
+  switch (category) {
+    case "bebedero":
+      return waterOutline;
+
+    case "ascensor":
+      return swapVerticalOutline;
+
+    case "maquina":
+      return fastFoodOutline;
+
+    case "bano":
+      return businessOutline;
+
+    case "iluminacion":
+      return bulbOutline;
+
+    case "aire":
+      return snowOutline;
+
+    case "accesibilidad":
+      return accessibilityOutline;
+
+    case "mobiliario":
+      return cubeOutline;
+
+    default:
+      return constructOutline;
+  }
+};
+
+const getCategoryName = (
+  category: string
+) => {
+  switch (category) {
+    case "bebedero":
+      return "Bebedero";
+
+    case "ascensor":
+      return "Ascensor";
+
+    case "maquina":
+      return "Máquina expendedora";
+
+    case "bano":
+      return "Baño";
+
+    case "iluminacion":
+      return "Iluminación";
+
+    case "aire":
+      return "Aire acondicionado";
+
+    case "accesibilidad":
+      return "Accesibilidad";
+
+    case "mobiliario":
+      return "Mobiliario";
+
+    default:
+      return "Otro problema";
+  }
+};
+
+const getStatusInfo = (
+  status: string
+) => {
+  switch (status) {
+    case "resolved":
+      return {
+        label: "Resuelto",
+        className: "resolved",
+      };
+
+    case "reviewing":
+      return {
+        label: "En revisión",
+        className: "reviewing",
+      };
+
+    default:
+      return {
+        label: "Reportado",
+        className: "reported",
+      };
+  }
+};
+
+const getTimeAgo = (
+  report: Report
+) => {
+  if (!report.createdAt) {
+    return "Hace un momento";
+  }
+
+  const date = report.createdAt.toDate();
+
+  const difference =
+    Date.now() - date.getTime();
+
+  const minutes = Math.floor(
+    difference / 60000
+  );
+
+  if (minutes < 1) {
+    return "Hace un momento";
+  }
+
+  if (minutes < 60) {
+    return `Hace ${minutes} min`;
+  }
+
+  const hours = Math.floor(
+    minutes / 60
+  );
+
+  if (hours < 24) {
+    return `Hace ${hours} ${
+      hours === 1
+        ? "hora"
+        : "horas"
+    }`;
+  }
+
+  const days = Math.floor(
+    hours / 24
+  );
+
+  return `Hace ${days} ${
+    days === 1
+      ? "día"
+      : "días"
+  }`;
+};
 
 const Perfil: React.FC = () => {
   const { user, logout } = useAuth();
+
   const navigate = useNavigate();
+
+  const [reports, setReports] =
+    useState<Report[]>([]);
+
+  useEffect(() => {
+    const unsubscribe =
+      subscribeToReports(
+        (firebaseReports) => {
+          setReports(firebaseReports);
+        }
+      );
+
+    return unsubscribe;
+  }, []);
+
+  const myReports = reports.filter(
+    (report) =>
+      report.userId === user?.uid
+  );
+
+  const resolvedReports =
+    myReports.filter(
+      (report) =>
+        report.status === "resolved"
+    );
+
+  const confirmationsReceived =
+    myReports.reduce(
+      (total, report) =>
+        total +
+        (report.confirmations ?? 0),
+      0
+    );
 
   const initials =
     user?.displayName
@@ -98,6 +255,7 @@ const Perfil: React.FC = () => {
               </div>
 
               <div>
+
                 <h1>
                   {user?.displayName ??
                     "Usuario UAO"}
@@ -110,6 +268,7 @@ const Perfil: React.FC = () => {
                 <span className="profile-program">
                   Ingeniería Multimedia
                 </span>
+
               </div>
 
             </div>
@@ -119,24 +278,39 @@ const Perfil: React.FC = () => {
           <section className="profile-stats">
 
             <div className="profile-stat">
-              <strong>4</strong>
+
+              <strong>
+                {myReports.length}
+              </strong>
+
               <span>
                 Reportes creados
               </span>
+
             </div>
 
             <div className="profile-stat">
-              <strong>7</strong>
+
+              <strong>
+                {confirmationsReceived}
+              </strong>
+
               <span>
                 Problemas confirmados
               </span>
+
             </div>
 
             <div className="profile-stat">
-              <strong>2</strong>
+
+              <strong>
+                {resolvedReports.length}
+              </strong>
+
               <span>
                 Reportes resueltos
               </span>
+
             </div>
 
           </section>
@@ -144,66 +318,109 @@ const Perfil: React.FC = () => {
           <section className="profile-section">
 
             <div className="profile-section-title">
+
               <IonIcon
                 icon={documentTextOutline}
               />
 
-              <h2>Mis reportes</h2>
+              <h2>
+                Mis reportes
+              </h2>
+
             </div>
 
             <div className="profile-reports">
 
-              {myReports.map((report) => (
-                <article
-                  key={report.id}
-                  className="profile-report-card"
-                >
+              {myReports.length === 0 && (
+                <p>
+                  Todavía no has creado
+                  ningún reporte.
+                </p>
+              )}
 
-                  <div className="profile-report-icon">
-                    <IonIcon
-                      icon={report.icon}
-                    />
-                  </div>
+              {myReports.map((report) => {
+                const status =
+                  getStatusInfo(
+                    report.status
+                  );
 
-                  <div className="profile-report-content">
+                return (
+                  <article
+                    key={report.id}
+                    className="profile-report-card"
+                  >
 
-                    <div className="profile-report-top">
+                    <div className="profile-report-icon">
 
-                      <strong>
-                        {report.title}
-                      </strong>
-
-                      <span
-                        className={`profile-status ${report.statusClass}`}
-                      >
-                        <i />
-                        {report.status}
-                      </span>
-
-                    </div>
-
-                    <div className="profile-report-meta">
-
-                      <span>
-                        <IonIcon
-                          icon={locationOutline}
-                        />
-                        {report.location}
-                      </span>
-
-                      <span>
-                        <IonIcon
-                          icon={timeOutline}
-                        />
-                        {report.time}
-                      </span>
+                      <IonIcon
+                        icon={getCategoryIcon(
+                          report.category
+                        )}
+                      />
 
                     </div>
 
-                  </div>
+                    <div className="profile-report-content">
 
-                </article>
-              ))}
+                      <div className="profile-report-top">
+
+                        <strong>
+                          {getCategoryName(
+                            report.category
+                          )}
+                        </strong>
+
+                        <span
+                          className={`profile-status ${status.className}`}
+                        >
+                          <i />
+
+                          {status.label}
+                        </span>
+
+                      </div>
+
+                      <p>
+                        {report.description}
+                      </p>
+
+                      <div className="profile-report-meta">
+
+                        <span>
+
+                          <IonIcon
+                            icon={
+                              locationOutline
+                            }
+                          />
+
+                          {
+                            report.locationName
+                          }
+
+                        </span>
+
+                        <span>
+
+                          <IonIcon
+                            icon={
+                              timeOutline
+                            }
+                          />
+
+                          {getTimeAgo(
+                            report
+                          )}
+
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                  </article>
+                );
+              })}
 
             </div>
 
@@ -220,6 +437,7 @@ const Perfil: React.FC = () => {
               </span>
 
               <div>
+
                 <strong>
                   Reportes guardados
                 </strong>
@@ -228,6 +446,7 @@ const Perfil: React.FC = () => {
                   Consulta los problemas
                   que guardaste
                 </small>
+
               </div>
 
               <b>›</b>
@@ -243,6 +462,7 @@ const Perfil: React.FC = () => {
               </span>
 
               <div>
+
                 <strong>
                   Preferencias
                 </strong>
@@ -250,6 +470,7 @@ const Perfil: React.FC = () => {
                 <small>
                   Configura UAO Connect
                 </small>
+
               </div>
 
               <b>›</b>
@@ -269,6 +490,7 @@ const Perfil: React.FC = () => {
               </span>
 
               <div>
+
                 <strong>
                   Cerrar sesión
                 </strong>
@@ -276,6 +498,7 @@ const Perfil: React.FC = () => {
                 <small>
                   Salir de tu cuenta
                 </small>
+
               </div>
 
               <b>›</b>
@@ -287,7 +510,9 @@ const Perfil: React.FC = () => {
           <div className="profile-footer-message">
 
             <IonIcon
-              icon={checkmarkCircleOutline}
+              icon={
+                checkmarkCircleOutline
+              }
             />
 
             <p>

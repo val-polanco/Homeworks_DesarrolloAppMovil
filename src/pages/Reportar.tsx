@@ -23,6 +23,9 @@ import {
 
 import { useState } from "react";
 
+import { useAuth } from "../context/AuthContext";
+import { createReport } from "../services/reports";
+
 import "./Reportar.css";
 
 interface Category {
@@ -80,6 +83,8 @@ const categories: Category[] = [
 ];
 
 const Reportar: React.FC = () => {
+  const { user } = useAuth();
+
   const [selectedCategory, setSelectedCategory] =
     useState<string>("");
 
@@ -92,34 +97,101 @@ const Reportar: React.FC = () => {
   const [showToast, setShowToast] =
     useState(false);
 
+  const [toastMessage, setToastMessage] =
+    useState("");
+
+  const [toastColor, setToastColor] =
+    useState<"success" | "danger">("success");
+
+  const [publishing, setPublishing] =
+    useState(false);
+
   const canPublish =
     selectedCategory !== "" &&
-    description.trim().length >= 5;
+    description.trim().length >= 5 &&
+    !publishing;
 
-  const publishReport = () => {
+  const publishReport = async () => {
     if (!canPublish) return;
 
-    setShowToast(true);
+    if (!user) {
+      setToastMessage(
+        "Debes iniciar sesión para publicar."
+      );
+      setToastColor("danger");
+      setShowToast(true);
+      return;
+    }
 
-    setSelectedCategory("");
-    setDescription("");
-    setPhotoSelected(false);
+    try {
+      setPublishing(true);
+
+      await createReport({
+        userId: user.uid,
+        userName:
+          user.displayName ??
+          user.email ??
+          "Usuario UAO",
+
+        category: selectedCategory,
+
+        description:
+          description.trim(),
+
+        locationName:
+          "Plazoleta central",
+
+        // Posición temporal sobre el mapa del campus.
+        mapX: 44,
+        mapY: 57,
+      });
+
+      setToastMessage(
+        "Reporte publicado correctamente"
+      );
+
+      setToastColor("success");
+      setShowToast(true);
+
+      setSelectedCategory("");
+      setDescription("");
+      setPhotoSelected(false);
+    } catch (error) {
+      console.error(
+        "Error publicando reporte:",
+        error
+      );
+
+      setToastMessage(
+        "No se pudo publicar el reporte"
+      );
+
+      setToastColor("danger");
+      setShowToast(true);
+    } finally {
+      setPublishing(false);
+    }
   };
 
   return (
     <IonPage>
-      <IonContent fullscreen className="report-page">
+      <IonContent
+        fullscreen
+        className="report-page"
+      >
         <div className="report-container">
 
           <header className="report-header">
             <h1>Nuevo reporte</h1>
 
             <p>
-              Ayúdanos a identificar un problema dentro del campus.
+              Ayúdanos a identificar un problema
+              dentro del campus.
             </p>
           </header>
 
           <div className="report-progress">
+
             <div className="progress-step active">
               <span>1</span>
               <p>Categoría</p>
@@ -138,29 +210,41 @@ const Reportar: React.FC = () => {
               <span>3</span>
               <p>Publica</p>
             </div>
+
           </div>
 
           <section className="report-section">
-            <h2>¿Qué tipo de problema es?</h2>
+
+            <h2>
+              ¿Qué tipo de problema es?
+            </h2>
 
             <div className="categories-grid">
+
               {categories.map((category) => {
                 const isSelected =
-                  selectedCategory === category.id;
+                  selectedCategory ===
+                  category.id;
 
                 return (
                   <button
                     key={category.id}
                     type="button"
                     className={`category-card ${
-                      isSelected ? "selected" : ""
+                      isSelected
+                        ? "selected"
+                        : ""
                     }`}
                     onClick={() =>
-                      setSelectedCategory(category.id)
+                      setSelectedCategory(
+                        category.id
+                      )
                     }
                   >
                     <span className="category-icon">
-                      <IonIcon icon={category.icon} />
+                      <IonIcon
+                        icon={category.icon}
+                      />
                     </span>
 
                     <span className="category-name">
@@ -169,17 +253,22 @@ const Reportar: React.FC = () => {
                   </button>
                 );
               })}
+
             </div>
+
           </section>
 
           <section className="report-section">
+
             <h2>Describe el problema</h2>
 
             <textarea
               className="report-textarea"
               value={description}
               onChange={(event) =>
-                setDescription(event.target.value)
+                setDescription(
+                  event.target.value
+                )
               }
               placeholder="Ej. El bebedero no está suministrando agua."
               maxLength={250}
@@ -188,42 +277,59 @@ const Reportar: React.FC = () => {
             <p className="character-counter">
               {description.length}/250
             </p>
+
           </section>
 
           <section className="report-section">
+
             <h2>Ubicación</h2>
 
             <div className="location-card">
+
               <div className="location-info">
+
                 <span className="location-icon">
-                  <IonIcon icon={locationOutline} />
+                  <IonIcon
+                    icon={locationOutline}
+                  />
                 </span>
 
                 <div>
+
                   <span className="location-detected">
                     <i />
                     Ubicación detectada
                   </span>
 
-                  <strong>Plazoleta central</strong>
+                  <strong>
+                    Plazoleta central
+                  </strong>
 
                   <p>
                     Campus UAO
                   </p>
+
                 </div>
+
               </div>
 
               <button
                 type="button"
                 className="update-location-button"
               >
-                <IonIcon icon={refreshOutline} />
+                <IonIcon
+                  icon={refreshOutline}
+                />
+
                 Actualizar ubicación
               </button>
+
             </div>
+
           </section>
 
           <section className="report-section">
+
             <h2>
               Evidencia
               <span> (opcional)</span>
@@ -232,13 +338,19 @@ const Reportar: React.FC = () => {
             <button
               type="button"
               className={`camera-box ${
-                photoSelected ? "photo-selected" : ""
+                photoSelected
+                  ? "photo-selected"
+                  : ""
               }`}
               onClick={() =>
-                setPhotoSelected(!photoSelected)
+                setPhotoSelected(
+                  !photoSelected
+                )
               }
             >
-              <IonIcon icon={cameraOutline} />
+              <IonIcon
+                icon={cameraOutline}
+              />
 
               <strong>
                 {photoSelected
@@ -252,6 +364,7 @@ const Reportar: React.FC = () => {
                 </small>
               )}
             </button>
+
           </section>
 
           <button
@@ -260,27 +373,36 @@ const Reportar: React.FC = () => {
             disabled={!canPublish}
             onClick={publishReport}
           >
-            <IonIcon icon={sendOutline} />
-            Publicar reporte
+            <IonIcon
+              icon={sendOutline}
+            />
+
+            {publishing
+              ? "Publicando..."
+              : "Publicar reporte"}
           </button>
 
-          {!canPublish && (
-            <p className="publish-help">
-              Elige una categoría y describe el problema
-              para publicar.
-            </p>
-          )}
+          {!canPublish &&
+            !publishing && (
+              <p className="publish-help">
+                Elige una categoría y describe
+                el problema para publicar.
+              </p>
+            )}
 
         </div>
 
         <IonToast
           isOpen={showToast}
-          message="Reporte publicado correctamente"
-          duration={1800}
+          message={toastMessage}
+          duration={2000}
           position="top"
-          color="success"
-          onDidDismiss={() => setShowToast(false)}
+          color={toastColor}
+          onDidDismiss={() =>
+            setShowToast(false)
+          }
         />
+
       </IonContent>
     </IonPage>
   );
