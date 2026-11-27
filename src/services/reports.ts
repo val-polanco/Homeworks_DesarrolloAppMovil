@@ -21,6 +21,8 @@ export interface NewReport {
   locationName: string;
   mapX?: number;
   mapY?: number;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface Report {
@@ -35,6 +37,8 @@ export interface Report {
   confirmedBy: string[];
   mapX?: number;
   mapY?: number;
+  latitude?: number;
+  longitude?: number;
   createdAt?: Timestamp | null;
 }
 

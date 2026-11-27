@@ -23,6 +23,8 @@ import {
 
 import { useState } from "react";
 
+import { Geolocation } from "@capacitor/geolocation";
+
 import { useAuth } from "../context/AuthContext";
 import { createReport } from "../services/reports";
 
@@ -86,12 +88,24 @@ const Reportar: React.FC = () => {
   const { user } = useAuth();
 
   const [selectedCategory, setSelectedCategory] =
-    useState<string>("");
+    useState("");
 
   const [description, setDescription] =
     useState("");
 
   const [photoSelected, setPhotoSelected] =
+    useState(false);
+
+  const [latitude, setLatitude] =
+    useState<number | null>(null);
+
+  const [longitude, setLongitude] =
+    useState<number | null>(null);
+
+  const [locating, setLocating] =
+    useState(false);
+
+  const [publishing, setPublishing] =
     useState(false);
 
   const [showToast, setShowToast] =
@@ -103,13 +117,52 @@ const Reportar: React.FC = () => {
   const [toastColor, setToastColor] =
     useState<"success" | "danger">("success");
 
-  const [publishing, setPublishing] =
-    useState(false);
-
   const canPublish =
     selectedCategory !== "" &&
     description.trim().length >= 5 &&
     !publishing;
+
+const updateLocation = async () => {
+  try {
+    setLocating(true);
+
+    const position =
+      await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0,
+      });
+
+    setLatitude(
+      position.coords.latitude
+    );
+
+    setLongitude(
+      position.coords.longitude
+    );
+
+    setToastMessage(
+      "Ubicación obtenida correctamente"
+    );
+
+    setToastColor("success");
+    setShowToast(true);
+  } catch (error) {
+    console.error(
+      "Error obteniendo ubicación:",
+      error
+    );
+
+    setToastMessage(
+      "No se pudo obtener la ubicación"
+    );
+
+    setToastColor("danger");
+    setShowToast(true);
+  } finally {
+    setLocating(false);
+  }
+};
 
   const publishReport = async () => {
     if (!canPublish) return;
@@ -118,8 +171,10 @@ const Reportar: React.FC = () => {
       setToastMessage(
         "Debes iniciar sesión para publicar."
       );
+
       setToastColor("danger");
       setShowToast(true);
+
       return;
     }
 
@@ -128,6 +183,7 @@ const Reportar: React.FC = () => {
 
       await createReport({
         userId: user.uid,
+
         userName:
           user.displayName ??
           user.email ??
@@ -139,9 +195,17 @@ const Reportar: React.FC = () => {
           description.trim(),
 
         locationName:
-          "Plazoleta central",
+          latitude !== null &&
+          longitude !== null
+            ? "Ubicación GPS"
+            : "Plazoleta central",
 
-        // Posición temporal sobre el mapa del campus.
+        latitude:
+          latitude ?? undefined,
+
+        longitude:
+          longitude ?? undefined,
+
         mapX: 44,
         mapY: 57,
       });
@@ -156,6 +220,8 @@ const Reportar: React.FC = () => {
       setSelectedCategory("");
       setDescription("");
       setPhotoSelected(false);
+      setLatitude(null);
+      setLongitude(null);
     } catch (error) {
       console.error(
         "Error publicando reporte:",
@@ -298,15 +364,27 @@ const Reportar: React.FC = () => {
 
                   <span className="location-detected">
                     <i />
-                    Ubicación detectada
+                    {latitude !== null
+                      ? "Ubicación GPS detectada"
+                      : "Ubicación pendiente"}
                   </span>
 
                   <strong>
-                    Plazoleta central
+                    {latitude !== null &&
+                    longitude !== null
+                      ? "Ubicación actual"
+                      : "Plazoleta central"}
                   </strong>
 
                   <p>
-                    Campus UAO
+                    {latitude !== null &&
+                    longitude !== null
+                      ? `${latitude.toFixed(
+                          6
+                        )}, ${longitude.toFixed(
+                          6
+                        )}`
+                      : "Campus UAO"}
                   </p>
 
                 </div>
@@ -316,12 +394,16 @@ const Reportar: React.FC = () => {
               <button
                 type="button"
                 className="update-location-button"
+                onClick={updateLocation}
+                disabled={locating}
               >
                 <IonIcon
                   icon={refreshOutline}
                 />
 
-                Actualizar ubicación
+                {locating
+                  ? "Obteniendo..."
+                  : "Actualizar ubicación"}
               </button>
 
             </div>
