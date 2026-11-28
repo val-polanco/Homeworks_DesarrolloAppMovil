@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "642761298793",
+    "project_id": "challenge07-sensors-c96f5",
+    "storage_bucket": "challenge07-sensors-c96f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:642761298793:android:efddbf55a05c39489fe3f8",
+        "android_client_info": {
+          "package_name": "com.valpolanco.challenge07sensors"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGa3awZnqeq2Mia9idGoI9wHVYeBKl-pI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
