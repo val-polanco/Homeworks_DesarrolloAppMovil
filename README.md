@@ -1,101 +1,128 @@
 # UAO Connect
 
-Aplicación móvil desarrollada con **Ionic + React + TypeScript** para facilitar el reporte y seguimiento de problemas dentro del campus de la Universidad Autónoma de Occidente.
+**UAO Connect** es una aplicación móvil diseñada para facilitar el reporte, seguimiento y consulta de incidencias dentro de un campus universitario.
 
-UAO Connect permite que los usuarios reporten situaciones relacionadas con infraestructura y servicios, consulten los problemas existentes, interactúen con ellos y hagan seguimiento a su estado.
+La aplicación permite que los usuarios registren situaciones relacionadas con infraestructura, espacios o servicios del campus utilizando información contextual como fotografías y ubicación, mientras otros miembros de la comunidad pueden consultar, confirmar y hacer seguimiento a los reportes.
 
-## Funcionalidades
+El proyecto fue desarrollado con **Ionic, React, TypeScript, Capacitor y Firebase**, con ejecución y pruebas realizadas en un dispositivo Android físico.
+
+---
+
+## Problema
+
+En un campus universitario pueden presentarse constantemente situaciones como daños en infraestructura, elementos fuera de servicio, problemas en espacios comunes o incidencias que necesitan ser comunicadas.
+
+En muchos casos estos problemas se reportan mediante canales dispersos o sin información suficiente para identificar correctamente dónde ocurrieron.
+
+UAO Connect propone centralizar estos reportes en una experiencia móvil donde cada incidencia puede incluir ubicación, fotografía, categoría, descripción y estado.
+
+---
+
+## Funcionalidades principales
 
 ### Autenticación
 
-- Registro de usuarios.
-- Inicio de sesión.
-- Cierre de sesión.
-- Gestión de sesión mediante Firebase Authentication.
+La aplicación cuenta con autenticación mediante Firebase.
 
-### Inicio
+Permite:
 
-- Resumen de reportes activos.
-- Estadísticas de infraestructura, servicios y problemas resueltos.
-- Visualización de reportes recientes.
-- Acceso a todos los reportes.
-- Acceso rápido al mapa del campus.
+- Crear una cuenta.
+- Iniciar sesión.
+- Mantener rutas protegidas.
+- Cerrar sesión.
+
+---
 
 ### Creación de reportes
 
-Los usuarios pueden crear reportes indicando:
+Los usuarios pueden registrar nuevas incidencias incluyendo:
 
-- Categoría del problema.
+- Categoría.
 - Descripción.
 - Ubicación.
-- Posición GPS.
 - Fotografía tomada desde el dispositivo.
+- Información asociada al usuario que realiza el reporte.
 
-La aplicación permite conservar temporalmente un borrador mientras se completa el reporte.
+---
 
-### Categorías
+### Geolocalización
 
-Entre las categorías disponibles se encuentran:
+La aplicación utiliza la ubicación del dispositivo mediante Capacitor Geolocation para asociar coordenadas a los reportes creados.
 
-- Bebedero.
-- Ascensor.
-- Máquina expendedora.
-- Baño.
-- Iluminación.
-- Aire acondicionado.
-- Accesibilidad.
-- Mobiliario.
-- Otros problemas.
+---
+
+### Cámara
+
+Los usuarios pueden utilizar la cámara del teléfono directamente desde la aplicación para adjuntar evidencia visual.
+
+---
 
 ### Mapa del campus
 
-Los reportes se representan sobre el mapa del campus.
+UAO Connect permite visualizar los reportes dentro de un mapa del campus.
 
-Cada marcador permite consultar información del problema y su estado:
+Desde esta sección es posible consultar información relacionada con cada incidencia y su estado.
 
-- Reportado.
-- En revisión.
-- Resuelto.
+---
 
-Los usuarios también pueden confirmar que un problema continúa existiendo.
+### Seguimiento de reportes
 
-El creador de un reporte puede marcarlo como resuelto.
+Los reportes pueden cambiar de estado durante su ciclo de vida.
+
+La aplicación permite:
+
+- Consultar reportes activos.
+- Confirmar reportes realizados por otros usuarios.
+- Marcar reportes como resueltos.
+- Visualizar información detallada de cada incidencia.
+
+---
 
 ### Comunidad
 
-UAO Connect incluye un espacio de comunidad para facilitar la interacción entre los usuarios de la aplicación.
+La aplicación incorpora una sección orientada a la interacción entre los miembros de la comunidad.
+
+Esto permite consultar actividad y participar alrededor de las incidencias registradas.
+
+---
 
 ### Reportes guardados
 
-Los usuarios pueden guardar reportes para consultarlos posteriormente.
+Los usuarios pueden guardar reportes de interés para consultarlos posteriormente.
 
-Los favoritos se conservan localmente mediante Capacitor Preferences y están asociados al usuario.
+Los identificadores de los reportes guardados se almacenan localmente mediante **Capacitor Preferences**.
+
+---
 
 ### Preferencias
 
-La aplicación permite personalizar la visualización de los reportes.
-
-Actualmente se puede configurar:
+Cada usuario puede configurar opciones relacionadas con la visualización de los reportes, como:
 
 - Mostrar u ocultar reportes resueltos.
-- Mostrar primero los reportes más recientes o los más antiguos.
+- Ordenar los reportes por fecha.
 
-Las preferencias permanecen almacenadas en el dispositivo.
+Estas configuraciones se mantienen localmente en el dispositivo.
+
+---
 
 ### Perfil
 
-El perfil muestra:
+El perfil del usuario permite consultar información relacionada con su actividad dentro de la aplicación y acceder a funciones como:
 
-- Información básica del usuario.
-- Cantidad de reportes creados.
-- Problemas confirmados.
-- Reportes resueltos.
-- Historial de reportes del usuario.
-- Acceso a reportes guardados.
+- Historial de reportes.
+- Reportes guardados.
 - Preferencias.
 - Cierre de sesión.
 
-## Tecnologías utilizadas
+---
+
+### Haptics
+
+La aplicación utiliza respuestas hápticas del dispositivo para mejorar la retroalimentación durante determinadas acciones.
+
+---
+
+## Tecnologías
 
 - Ionic
 - React
@@ -111,43 +138,104 @@ El perfil muestra:
 - Ionicons
 - Android Studio
 
-## Arquitectura principal
+---
+
+## Arquitectura general
+
+El proyecto se organiza principalmente en:
 
 ```text
 src/
 ├── components/
 ├── context/
-│   └── AuthContext.tsx
-│
 ├── pages/
-│   ├── Inicio.tsx
-│   ├── Mapa.tsx
-│   ├── Reportar.tsx
-│   ├── Comunidad.tsx
-│   ├── Perfil.tsx
-│   ├── TodosReportes.tsx
-│   ├── Guardados.tsx
-│   ├── Preferencias.tsx
-│   ├── Login.tsx
-│   └── Registro.tsx
-│
 ├── services/
-│   ├── firebase.ts
-│   ├── messages.ts
-│   ├── reports.ts
-│   └── userPreferences.ts
-│
+├── theme/
 ├── App.tsx
 └── main.tsx
 ```
 
-## Instalación
+### Pages
+
+Contiene las diferentes vistas de la aplicación.
+
+Entre ellas:
+
+```text
+Login
+Registro
+Inicio
+Mapa
+Reportar
+Comunidad
+Perfil
+Todos los reportes
+Reportes guardados
+Preferencias
+```
+
+### Services
+
+Contiene la lógica relacionada con servicios externos y persistencia de información.
+
+Incluye operaciones relacionadas con:
+
+```text
+Firebase
+Firestore
+Reportes
+Preferencias del usuario
+```
+
+### Context
+
+Gestiona información compartida entre diferentes partes de la aplicación, especialmente el estado de autenticación.
+
+---
+
+## Persistencia
+
+UAO Connect utiliza dos estrategias de persistencia.
+
+### Firebase
+
+Firebase Authentication gestiona los usuarios.
+
+Cloud Firestore almacena información relacionada con los reportes y la actividad compartida de la aplicación.
+
+### Capacitor Preferences
+
+Se utiliza para almacenar preferencias locales del usuario y reportes guardados.
+
+---
+
+## Capacidades nativas
+
+A través de Capacitor, la aplicación utiliza funcionalidades propias del dispositivo móvil:
+
+```text
+Camera
+Geolocation
+Haptics
+Preferences
+```
+
+Esto permite que la aplicación web construida con React pueda interactuar con características nativas de Android.
+
+---
+
+## Ejecución del proyecto
 
 Clonar el repositorio:
 
 ```bash
-git clone URL_DEL_REPOSITORIO
-cd UAO-Connect
+git clone https://github.com/val-polanco/UAO-Conect.git
+```
+
+Entrar al proyecto:
+
+```bash
+cd UAO-Conect
 ```
 
 Instalar dependencias:
@@ -156,11 +244,13 @@ Instalar dependencias:
 npm install
 ```
 
-## Ejecutar en desarrollo
+Ejecutar en desarrollo:
 
 ```bash
 npm run dev
 ```
+
+---
 
 ## Compilar
 
@@ -168,87 +258,56 @@ npm run dev
 npm run build
 ```
 
-## Ejecutar en Android
+---
 
-Compilar primero la aplicación:
+## Android
 
-```bash
-npm run build
-```
-
-Sincronizar Capacitor:
+Sincronizar el proyecto con Capacitor:
 
 ```bash
 npx cap sync android
 ```
 
-Abrir el proyecto nativo:
+Abrir Android Studio:
 
 ```bash
 npx cap open android
 ```
 
-Después se puede ejecutar desde Android Studio en un dispositivo físico o emulador.
+Desde Android Studio se puede ejecutar la aplicación utilizando un emulador o un dispositivo Android físico.
 
-## Persistencia
+---
 
-UAO Connect utiliza dos mecanismos principales:
+## Pruebas
 
-**Firebase**
-
-Se utiliza para información compartida entre usuarios, incluyendo autenticación, reportes y datos de comunidad.
-
-**Capacitor Preferences**
-
-Se utiliza para información local asociada a la experiencia del usuario, como:
-
-- Reportes guardados.
-- Preferencias de visualización.
-- Borradores temporales.
-
-## Flujo principal
-
-```text
-Registro / Login
-        ↓
-      Inicio
-        ↓
- ┌──────┼──────────┐
- ↓      ↓          ↓
-Mapa  Reportar  Comunidad
- ↓
-Detalle del reporte
- ↓
-Confirmar / Resolver
-```
-
-Desde Perfil también se puede acceder a:
-
-```text
-Perfil
-├── Mis reportes
-├── Reportes guardados
-├── Preferencias
-└── Cerrar sesión
-```
-
-## Estado del proyecto
-
-La aplicación fue probada en un dispositivo Android físico.
-
-Se verificaron:
+La aplicación fue probada en un dispositivo Android físico verificando funcionalidades como:
 
 - Autenticación.
-- Persistencia de reportes.
-- Cámara.
-- Fotografías.
-- Geolocalización.
-- Mapa.
-- Confirmación de problemas.
-- Resolución de reportes.
+- Creación de reportes.
+- Captura de fotografías.
+- Obtención de ubicación.
+- Persistencia de información.
+- Navegación.
+- Confirmación y resolución de reportes.
 - Reportes guardados.
 - Preferencias.
-- Persistencia al cerrar y volver a abrir la aplicación.
+- Respuesta háptica.
+
+---
+
+## Próximas mejoras
+
+Algunas posibles extensiones del proyecto incluyen:
+
+- Notificaciones Push.
+- Sistema avanzado de comentarios.
+- Panel administrativo.
+- Filtros avanzados.
+- Analítica de incidencias.
+- Integración con servicios institucionales.
+- Visualización geográfica más avanzada.
+
+---
 
 ## Autor
 
