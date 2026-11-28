@@ -34,10 +34,7 @@ import {
   CameraSource,
 } from "@capacitor/camera";
 
-import {
-  Haptics,
-  NotificationType,
-} from "@capacitor/haptics";
+import { Haptics } from "@capacitor/haptics";
 
 import { Network } from "@capacitor/network";
 
@@ -395,8 +392,8 @@ const Reportar: React.FC = () => {
 
       // VIBRACIÓN DE ÉXITO
       try {
-        await Haptics.notification({
-          type: NotificationType.Success,
+        await Haptics.vibrate({
+        duration: 500,
         });
       } catch (error) {
         console.log(

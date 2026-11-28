@@ -30,10 +30,12 @@ import {
 
 import "./Mapa.css";
 
+
 type ReportStatus =
   | "reported"
   | "reviewing"
   | "resolved";
+
 
 const statusText: Record<
   ReportStatus,
@@ -43,6 +45,7 @@ const statusText: Record<
   reviewing: "En revisión",
   resolved: "Resuelto",
 };
+
 
 const getSafeStatus = (
   status: string
@@ -56,6 +59,7 @@ const getSafeStatus = (
 
   return "reported";
 };
+
 
 const getCategoryName = (
   category: string
@@ -90,17 +94,42 @@ const getCategoryName = (
   }
 };
 
+
+/*
+  Si varios reportes tienen exactamente
+  la misma posición, se desplazan ligeramente
+  para que no queden uno encima del otro.
+*/
+const markerOffsets = [
+  [0, 0],
+  [3, 0],
+  [-3, 0],
+  [0, 3],
+  [0, -3],
+  [2.5, 2.5],
+  [-2.5, 2.5],
+  [2.5, -2.5],
+  [-2.5, -2.5],
+];
+
+
 const Mapa: React.FC = () => {
   const { user } = useAuth();
 
+
+  // REPORTES
   const [reports, setReports] =
     useState<Report[]>([]);
 
+
+  // REPORTE SELECCIONADO
   const [
     selectedReportId,
     setSelectedReportId,
   ] = useState<string | null>(null);
 
+
+  // MENSAJES
   const [showToast, setShowToast] =
     useState(false);
 
@@ -108,14 +137,23 @@ const Mapa: React.FC = () => {
     useState("");
 
   const [toastColor, setToastColor] =
-    useState<"success" | "danger">("success");
+    useState<"success" | "danger">(
+      "success"
+    );
 
+
+  // ACCIONES
   const [confirming, setConfirming] =
     useState(false);
 
   const [resolving, setResolving] =
-  useState(false);
+    useState(false);
 
+
+  /*
+    Escuchar reportes de Firestore
+    en tiempo real.
+  */
   useEffect(() => {
     const unsubscribe =
       subscribeToReports(
@@ -127,18 +165,32 @@ const Mapa: React.FC = () => {
     return unsubscribe;
   }, []);
 
+
+  /*
+    Buscar el reporte actualmente
+    seleccionado.
+  */
   const selectedReport =
     reports.find(
       (report) =>
         report.id === selectedReportId
     ) ?? null;
 
+
+  /*
+    Saber si el usuario actual
+    ya confirmó este reporte.
+  */
   const alreadyConfirmed =
     !!user &&
     !!selectedReport?.confirmedBy?.includes(
       user.uid
     );
 
+
+  /*
+    CONFIRMAR PROBLEMA
+  */
   const handleConfirm = async () => {
     if (
       !user ||
@@ -162,6 +214,7 @@ const Mapa: React.FC = () => {
 
       setToastColor("success");
       setShowToast(true);
+
     } catch (error) {
       console.error(
         "Error confirmando reporte:",
@@ -176,58 +229,70 @@ const Mapa: React.FC = () => {
 
       setToastColor("danger");
       setShowToast(true);
+
     } finally {
       setConfirming(false);
     }
   };
 
+
+  /*
+    MARCAR COMO RESUELTO
+  */
   const handleResolve = async () => {
-  if (
-    !selectedReport ||
-    !user ||
-    selectedReport.userId !== user.uid
-  ) {
-    return;
-  }
+    if (
+      !selectedReport ||
+      !user ||
+      selectedReport.userId !== user.uid
+    ) {
+      return;
+    }
 
-  try {
-    setResolving(true);
+    try {
+      setResolving(true);
 
-    await resolveReport(
-      selectedReport.id
-    );
+      await resolveReport(
+        selectedReport.id
+      );
 
-    setToastMessage(
-      "Reporte marcado como resuelto"
-    );
+      setToastMessage(
+        "Reporte marcado como resuelto"
+      );
 
-    setToastColor("success");
-    setShowToast(true);
-  } catch (error) {
-    console.error(
-      "Error resolviendo reporte:",
-      error
-    );
+      setToastColor("success");
+      setShowToast(true);
 
-    setToastMessage(
-      "No se pudo actualizar el reporte"
-    );
+    } catch (error) {
+      console.error(
+        "Error resolviendo reporte:",
+        error
+      );
 
-    setToastColor("danger");
-    setShowToast(true);
-  } finally {
-    setResolving(false);
-  }
-};
+      setToastMessage(
+        "No se pudo actualizar el reporte"
+      );
+
+      setToastColor("danger");
+      setShowToast(true);
+
+    } finally {
+      setResolving(false);
+    }
+  };
+
 
   return (
     <IonPage>
+
       <IonContent
         fullscreen
         className="map-page"
       >
+
         <div className="map-wrapper">
 
+
+          {/* ENCABEZADO */}
           <div className="map-header">
 
             <h1>Mapa UAO</h1>
@@ -253,6 +318,8 @@ const Mapa: React.FC = () => {
 
           </div>
 
+
+          {/* BOTÓN UBICACIÓN */}
           <button
             type="button"
             className="location-button"
@@ -260,9 +327,12 @@ const Mapa: React.FC = () => {
             <IonIcon
               icon={locateOutline}
             />
+
             Mi ubicación
           </button>
 
+
+          {/* MAPA */}
           <div className="campus-map-container">
 
             <div className="campus-map-stage">
@@ -273,48 +343,87 @@ const Mapa: React.FC = () => {
                 className="campus-map-image"
               />
 
-              {reports.map((report) => {
-                const status =
-                  getSafeStatus(
-                    report.status
-                  );
 
-                return (
-                  <button
-                    key={report.id}
-                    type="button"
-                    className={`map-marker ${status}`}
-                    style={{
-                      left: `${
-                        report.mapX ?? 50
-                      }%`,
-                      top: `${
-                        report.mapY ?? 50
-                      }%`,
-                    }}
-                    onClick={() =>
-                      setSelectedReportId(
-                        report.id
-                      )
-                    }
-                    aria-label={`${getCategoryName(
-                      report.category
-                    )} - ${
-                      report.locationName
-                    }`}
-                  >
-                    <IonIcon
-                      icon={
-                        status ===
-                        "resolved"
-                          ? checkmarkCircleOutline
-                          : warningOutline
+              {/* MARCADORES DE REPORTES */}
+              {reports.map(
+                (report, index) => {
+
+                  const status =
+                    getSafeStatus(
+                      report.status
+                    );
+
+
+                  /*
+                    Contamos cuántos reportes
+                    anteriores tienen exactamente
+                    la misma posición.
+                  */
+                  const samePositionBefore =
+                    reports
+                      .slice(0, index)
+                      .filter(
+                        (otherReport) =>
+                          otherReport.mapX ===
+                            report.mapX &&
+                          otherReport.mapY ===
+                            report.mapY
+                      ).length;
+
+
+                  const offset =
+                    markerOffsets[
+                      samePositionBefore %
+                        markerOffsets.length
+                    ];
+
+
+                  const markerX =
+                    (report.mapX ?? 50) +
+                    offset[0];
+
+                  const markerY =
+                    (report.mapY ?? 50) +
+                    offset[1];
+
+
+                  return (
+                    <button
+                      key={report.id}
+                      type="button"
+                      className={`map-marker ${status}`}
+                      style={{
+                        left: `${markerX}%`,
+                        top: `${markerY}%`,
+                      }}
+                      onClick={() =>
+                        setSelectedReportId(
+                          report.id
+                        )
                       }
-                    />
-                  </button>
-                );
-              })}
+                      aria-label={`${getCategoryName(
+                        report.category
+                      )} - ${
+                        report.locationName
+                      }`}
+                    >
 
+                      <IonIcon
+                        icon={
+                          status ===
+                          "resolved"
+                            ? checkmarkCircleOutline
+                            : warningOutline
+                        }
+                      />
+
+                    </button>
+                  );
+                }
+              )}
+
+
+              {/* UBICACIÓN DEL USUARIO */}
               <div
                 className="user-marker"
                 style={{
@@ -329,6 +438,8 @@ const Mapa: React.FC = () => {
 
           </div>
 
+
+          {/* DETALLE DEL REPORTE */}
           {selectedReport && (
             <div className="report-sheet">
 
@@ -344,6 +455,7 @@ const Mapa: React.FC = () => {
                   icon={closeOutline}
                 />
               </button>
+
 
               <div className="sheet-header">
 
@@ -361,11 +473,13 @@ const Mapa: React.FC = () => {
                   }
                 </span>
 
+
                 <h2>
                   {getCategoryName(
                     selectedReport.category
                   )}
                 </h2>
+
 
                 <p className="sheet-location">
                   {
@@ -375,11 +489,13 @@ const Mapa: React.FC = () => {
 
               </div>
 
+
               <p className="sheet-description">
                 {
                   selectedReport.description
                 }
               </p>
+
 
               <p className="sheet-confirmations">
                 {
@@ -390,8 +506,11 @@ const Mapa: React.FC = () => {
                 problema
               </p>
 
+
               <div className="sheet-actions">
 
+
+                {/* CONFIRMAR */}
                 <button
                   type="button"
                   className="confirm-button"
@@ -408,25 +527,27 @@ const Mapa: React.FC = () => {
                       : "Confirmar problema"}
                 </button>
 
-                {user?.uid === selectedReport.userId &&
-                 selectedReport.status !== "resolved" && (
-                   <button
-                     type="button"
-                     className="details-button"
-                      onClick={handleResolve}
-                     disabled={resolving}
-                   
-                   >
-                     
-                     {resolving
-                       
-                       ? "Actualizando..."
-                       
-                       : "Marcar como resuelto"}
-                 
-                  </button>
-                 
-                 )}
+
+                {/* RESOLVER */}
+                {user?.uid ===
+                  selectedReport.userId &&
+                  selectedReport.status !==
+                    "resolved" && (
+                    <button
+                      type="button"
+                      className="details-button"
+                      onClick={
+                        handleResolve
+                      }
+                      disabled={
+                        resolving
+                      }
+                    >
+                      {resolving
+                        ? "Actualizando..."
+                        : "Marcar como resuelto"}
+                    </button>
+                  )}
 
               </div>
 
@@ -435,6 +556,8 @@ const Mapa: React.FC = () => {
 
         </div>
 
+
+        {/* TOAST */}
         <IonToast
           isOpen={showToast}
           message={toastMessage}
@@ -447,8 +570,10 @@ const Mapa: React.FC = () => {
         />
 
       </IonContent>
+
     </IonPage>
   );
 };
+
 
 export default Mapa;
