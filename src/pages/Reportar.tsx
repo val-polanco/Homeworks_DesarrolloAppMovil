@@ -21,7 +21,10 @@ import {
   waterOutline,
 } from "ionicons/icons";
 
-import { useState } from "react";
+import {
+  useEffect,
+  useState,
+} from "react";
 
 import { Geolocation } from "@capacitor/geolocation";
 
@@ -31,16 +34,27 @@ import {
   CameraSource,
 } from "@capacitor/camera";
 
+import {
+  Haptics,
+  NotificationType,
+} from "@capacitor/haptics";
+
+import { Network } from "@capacitor/network";
+
+import { Preferences } from "@capacitor/preferences";
+
 import { useAuth } from "../context/AuthContext";
 import { createReport } from "../services/reports";
 
 import "./Reportar.css";
+
 
 interface Category {
   id: string;
   label: string;
   icon: string;
 }
+
 
 const categories: Category[] = [
   {
@@ -90,21 +104,31 @@ const categories: Category[] = [
   },
 ];
 
+
 const Reportar: React.FC = () => {
   const { user } = useAuth();
 
+
+  // FORMULARIO
   const [selectedCategory, setSelectedCategory] =
     useState("");
 
   const [description, setDescription] =
     useState("");
 
+  const [draftLoaded, setDraftLoaded] =
+    useState(false);
+
+
+  // CÁMARA
   const [photoUrl, setPhotoUrl] =
-  useState<string | null>(null);
+    useState<string | null>(null);
 
   const [takingPhoto, setTakingPhoto] =
-  useState(false);
+    useState(false);
 
+
+  // GPS
   const [latitude, setLatitude] =
     useState<number | null>(null);
 
@@ -114,9 +138,13 @@ const Reportar: React.FC = () => {
   const [locating, setLocating] =
     useState(false);
 
+
+  // PUBLICACIÓN
   const [publishing, setPublishing] =
     useState(false);
 
+
+  // MENSAJES
   const [showToast, setShowToast] =
     useState(false);
 
@@ -126,111 +154,214 @@ const Reportar: React.FC = () => {
   const [toastColor, setToastColor] =
     useState<"success" | "danger">("success");
 
+
+  // CARGAR BORRADOR GUARDADO
+  useEffect(() => {
+    const loadDraft = async () => {
+      try {
+        const savedCategory =
+          await Preferences.get({
+            key: "report-category",
+          });
+
+        const savedDescription =
+          await Preferences.get({
+            key: "report-description",
+          });
+
+        if (savedCategory.value) {
+          setSelectedCategory(
+            savedCategory.value
+          );
+        }
+
+        if (savedDescription.value) {
+          setDescription(
+            savedDescription.value
+          );
+        }
+      } catch (error) {
+        console.error(
+          "Error cargando borrador:",
+          error
+        );
+      } finally {
+        setDraftLoaded(true);
+      }
+    };
+
+    loadDraft();
+  }, []);
+
+
+  // GUARDAR BORRADOR AUTOMÁTICAMENTE
+  useEffect(() => {
+    if (!draftLoaded) return;
+
+    const saveDraft = async () => {
+      try {
+        await Preferences.set({
+          key: "report-category",
+          value: selectedCategory,
+        });
+
+        await Preferences.set({
+          key: "report-description",
+          value: description,
+        });
+      } catch (error) {
+        console.error(
+          "Error guardando borrador:",
+          error
+        );
+      }
+    };
+
+    saveDraft();
+  }, [
+    selectedCategory,
+    description,
+    draftLoaded,
+  ]);
+
+
   const canPublish =
     selectedCategory !== "" &&
     description.trim().length >= 5 &&
     !publishing;
 
-const updateLocation = async () => {
-  try {
-    setLocating(true);
 
-    const position =
-      await Geolocation.getCurrentPosition({
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
-      });
-
-    setLatitude(
-      position.coords.latitude
-    );
-
-    setLongitude(
-      position.coords.longitude
-    );
-
-    setToastMessage(
-      "Ubicación obtenida correctamente"
-    );
-
-    setToastColor("success");
+  const showMessage = (
+    message: string,
+    color: "success" | "danger"
+  ) => {
+    setToastMessage(message);
+    setToastColor(color);
     setShowToast(true);
-  } catch (error) {
-    console.error(
-      "Error obteniendo ubicación:",
-      error
-    );
+  };
 
-    setToastMessage(
-      "No se pudo obtener la ubicación"
-    );
 
-    setToastColor("danger");
-    setShowToast(true);
-  } finally {
-    setLocating(false);
-  }
-};
+  // GPS
+  const updateLocation = async () => {
+    try {
+      setLocating(true);
 
-const takePhoto = async () => {
-  try {
-    setTakingPhoto(true);
+      const position =
+        await Geolocation.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        });
 
-    const photo =
-      await Camera.getPhoto({
-        quality: 80,
-        allowEditing: false,
-        resultType:
-          CameraResultType.DataUrl,
-        source:
-          CameraSource.Prompt,
-      });
-
-    if (photo.dataUrl) {
-      setPhotoUrl(photo.dataUrl);
-
-      setToastMessage(
-        "Foto tomada correctamente"
+      setLatitude(
+        position.coords.latitude
       );
 
-      setToastColor("success");
-      setShowToast(true);
+      setLongitude(
+        position.coords.longitude
+      );
+
+      showMessage(
+        "Ubicación obtenida correctamente",
+        "success"
+      );
+    } catch (error) {
+      console.error(
+        "Error obteniendo ubicación:",
+        error
+      );
+
+      showMessage(
+        "No se pudo obtener la ubicación",
+        "danger"
+      );
+    } finally {
+      setLocating(false);
     }
-  } catch (error) {
-    console.error(
-      "Error tomando foto:",
-      error
-    );
+  };
 
-    setToastMessage(
-      "No se pudo tomar la foto"
-    );
 
-    setToastColor("danger");
-    setShowToast(true);
-  } finally {
-    setTakingPhoto(false);
-  }
-};
+  // CÁMARA
+  const takePhoto = async () => {
+    try {
+      setTakingPhoto(true);
 
+      const photo =
+        await Camera.getPhoto({
+          quality: 80,
+          allowEditing: false,
+          resultType:
+            CameraResultType.DataUrl,
+          source:
+            CameraSource.Prompt,
+        });
+
+      if (photo.dataUrl) {
+        setPhotoUrl(photo.dataUrl);
+
+        showMessage(
+          "Foto tomada correctamente",
+          "success"
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Error tomando foto:",
+        error
+      );
+
+      showMessage(
+        "No se pudo tomar la foto",
+        "danger"
+      );
+    } finally {
+      setTakingPhoto(false);
+    }
+  };
+
+
+  // PUBLICAR REPORTE
   const publishReport = async () => {
     if (!canPublish) return;
 
-    if (!user) {
-      setToastMessage(
-        "Debes iniciar sesión para publicar."
-      );
 
-      setToastColor("danger");
-      setShowToast(true);
+    // VALIDAR SESIÓN
+    if (!user) {
+      showMessage(
+        "Debes iniciar sesión para publicar.",
+        "danger"
+      );
 
       return;
     }
 
+
+    // VALIDAR INTERNET
+    try {
+      const networkStatus =
+        await Network.getStatus();
+
+      if (!networkStatus.connected) {
+        showMessage(
+          "No tienes conexión a internet",
+          "danger"
+        );
+
+        return;
+      }
+    } catch (error) {
+      console.error(
+        "Error verificando conexión:",
+        error
+      );
+    }
+
+
     try {
       setPublishing(true);
 
+
+      // GUARDAR EN FIRESTORE
       await createReport({
         userId: user.uid,
 
@@ -239,7 +370,8 @@ const takePhoto = async () => {
           user.email ??
           "Usuario UAO",
 
-        category: selectedCategory,
+        category:
+          selectedCategory,
 
         description:
           description.trim(),
@@ -260,34 +392,58 @@ const takePhoto = async () => {
         mapY: 57,
       });
 
-      setToastMessage(
-        "Reporte publicado correctamente"
+
+      // VIBRACIÓN DE ÉXITO
+      try {
+        await Haptics.notification({
+          type: NotificationType.Success,
+        });
+      } catch (error) {
+        console.log(
+          "Haptics no disponible en esta plataforma:",
+          error
+        );
+      }
+
+
+      showMessage(
+        "Reporte publicado correctamente",
+        "success"
       );
 
-      setToastColor("success");
-      setShowToast(true);
 
+      // LIMPIAR FORMULARIO
       setSelectedCategory("");
       setDescription("");
       setPhotoUrl(null);
       setLatitude(null);
       setLongitude(null);
+
+
+      // ELIMINAR BORRADOR GUARDADO
+      await Preferences.remove({
+        key: "report-category",
+      });
+
+      await Preferences.remove({
+        key: "report-description",
+      });
+
     } catch (error) {
       console.error(
         "Error publicando reporte:",
         error
       );
 
-      setToastMessage(
-        "No se pudo publicar el reporte"
+      showMessage(
+        "No se pudo publicar el reporte",
+        "danger"
       );
-
-      setToastColor("danger");
-      setShowToast(true);
     } finally {
       setPublishing(false);
     }
   };
+
 
   return (
     <IonPage>
@@ -297,6 +453,7 @@ const takePhoto = async () => {
       >
         <div className="report-container">
 
+          {/* ENCABEZADO */}
           <header className="report-header">
             <h1>Nuevo reporte</h1>
 
@@ -306,6 +463,8 @@ const takePhoto = async () => {
             </p>
           </header>
 
+
+          {/* PROGRESO */}
           <div className="report-progress">
 
             <div className="progress-step active">
@@ -329,6 +488,8 @@ const takePhoto = async () => {
 
           </div>
 
+
+          {/* CATEGORÍAS */}
           <section className="report-section">
 
             <h2>
@@ -374,9 +535,13 @@ const takePhoto = async () => {
 
           </section>
 
+
+          {/* DESCRIPCIÓN */}
           <section className="report-section">
 
-            <h2>Describe el problema</h2>
+            <h2>
+              Describe el problema
+            </h2>
 
             <textarea
               className="report-textarea"
@@ -396,6 +561,8 @@ const takePhoto = async () => {
 
           </section>
 
+
+          {/* UBICACIÓN */}
           <section className="report-section">
 
             <h2>Ubicación</h2>
@@ -414,6 +581,7 @@ const takePhoto = async () => {
 
                   <span className="location-detected">
                     <i />
+
                     {latitude !== null
                       ? "Ubicación GPS detectada"
                       : "Ubicación pendiente"}
@@ -460,6 +628,8 @@ const takePhoto = async () => {
 
           </section>
 
+
+          {/* EVIDENCIA */}
           <section className="report-section">
 
             <h2>
@@ -467,54 +637,58 @@ const takePhoto = async () => {
               <span> (opcional)</span>
             </h2>
 
-<button
-  type="button"
-  className={`camera-box ${
-    photoUrl
-      ? "photo-selected"
-      : ""
-  }`}
-  onClick={takePhoto}
-  disabled={takingPhoto}
->
-  {photoUrl ? (
-    <>
-      <img
-        src={photoUrl}
-        alt="Evidencia del reporte"
-        style={{
-          width: "100%",
-          maxHeight: "220px",
-          objectFit: "cover",
-          borderRadius: "18px",
-        }}
-      />
+            <button
+              type="button"
+              className={`camera-box ${
+                photoUrl
+                  ? "photo-selected"
+                  : ""
+              }`}
+              onClick={takePhoto}
+              disabled={takingPhoto}
+            >
 
-      <strong>
-        Foto seleccionada
-      </strong>
+              {photoUrl ? (
+                <>
+                  <img
+                    src={photoUrl}
+                    alt="Evidencia del reporte"
+                    style={{
+                      width: "100%",
+                      maxHeight: "220px",
+                      objectFit: "cover",
+                      borderRadius: "18px",
+                    }}
+                  />
 
-      <small>
-        Toca para cambiar la foto
-      </small>
-    </>
-  ) : (
-    <>
-      <IonIcon
-        icon={cameraOutline}
-      />
+                  <strong>
+                    Foto seleccionada
+                  </strong>
 
-      <strong>
-        {takingPhoto
-          ? "Abriendo cámara..."
-          : "Tomar foto"}
-      </strong>
-    </>
-  )}
-</button>
+                  <small>
+                    Toca para cambiar la foto
+                  </small>
+                </>
+              ) : (
+                <>
+                  <IonIcon
+                    icon={cameraOutline}
+                  />
+
+                  <strong>
+                    {takingPhoto
+                      ? "Abriendo cámara..."
+                      : "Tomar foto"}
+                  </strong>
+                </>
+              )}
+
+            </button>
 
           </section>
 
+
+          {/* PUBLICAR */}
           <button
             type="button"
             className="publish-button"
@@ -530,6 +704,7 @@ const takePhoto = async () => {
               : "Publicar reporte"}
           </button>
 
+
           {!canPublish &&
             !publishing && (
               <p className="publish-help">
@@ -540,6 +715,8 @@ const takePhoto = async () => {
 
         </div>
 
+
+        {/* NOTIFICACIÓN */}
         <IonToast
           isOpen={showToast}
           message={toastMessage}
