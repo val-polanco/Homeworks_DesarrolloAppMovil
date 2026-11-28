@@ -428,7 +428,12 @@ const Perfil: React.FC = () => {
 
           <section className="profile-menu">
 
-            <button type="button">
+            <button
+              type="button"
+              onClick={() =>
+                navigate("/guardados")
+              }
+            >
 
               <span>
                 <IonIcon
@@ -453,7 +458,12 @@ const Perfil: React.FC = () => {
 
             </button>
 
-            <button type="button">
+            <button
+              type="button"
+              onClick={() =>
+                navigate("/preferencias")
+              }
+            >
 
               <span>
                 <IonIcon

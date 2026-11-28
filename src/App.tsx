@@ -26,6 +26,9 @@ import Mapa from "./pages/Mapa";
 import Reportar from "./pages/Reportar";
 import Comunidad from "./pages/Comunidad";
 import Perfil from "./pages/Perfil";
+import TodosReportes from "./pages/TodosReportes";
+import Guardados from "./pages/Guardados";
+import Preferencias from "./pages/Preferencias";
 
 import Login from "./pages/Login";
 import Registro from "./pages/Registro";
@@ -61,6 +64,9 @@ const AppTabs: React.FC = () => {
         <Route path="/reportar" element={<Reportar />} />
         <Route path="/comunidad" element={<Comunidad />} />
         <Route path="/perfil" element={<Perfil />} />
+        <Route path="/reportes" element={<TodosReportes />} />
+        <Route path="/guardados" element={<Guardados />} />
+        <Route path="/preferencias" element={<Preferencias />} />
 
         <Route
           path="/"

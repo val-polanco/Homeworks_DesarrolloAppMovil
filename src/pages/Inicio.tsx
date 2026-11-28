@@ -353,7 +353,12 @@ const Inicio: React.FC = () => {
                 Reportes recientes
               </h2>
 
-              <button>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/reportes")
+                }
+              >
                 Ver todos ›
               </button>
 
