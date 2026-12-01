@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Challenge 08 Maps Sensors</string>
+    <string name="title_activity_main">Challenge 08 Maps Sensors</string>
+    <string name="package_name">com.valpolanco.challenge08maps</string>
+    <string name="custom_url_scheme">com.valpolanco.challenge08maps</string>
+</resources>

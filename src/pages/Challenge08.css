@@ -1,0 +1,259 @@
+.challenge-page {
+  --background: #f5f7fb;
+}
+
+.challenge-container {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 28px 18px 45px;
+}
+
+.challenge-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.challenge-header span,
+.history-header span {
+  color: #5d43d6;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+}
+
+.challenge-header h1,
+.history-header h1 {
+  margin: 5px 0;
+  color: #232238;
+  font-size: 31px;
+  font-weight: 900;
+}
+
+.challenge-header p,
+.history-header p {
+  margin: 0;
+  color: #77778b;
+  line-height: 1.5;
+}
+
+.history-button,
+.back-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #ddddea;
+  border-radius: 13px;
+  background: white;
+  padding: 11px 14px;
+  color: #5d43d6;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.status-card {
+  padding: 14px;
+  border: 1px solid #e2e2ed;
+  border-radius: 16px;
+  background: white;
+}
+
+.status-card ion-icon {
+  display: block;
+  margin-bottom: 9px;
+  color: #6048db;
+  font-size: 21px;
+}
+
+.status-card span {
+  display: block;
+  color: #8c8c9d;
+  font-size: 10px;
+}
+
+.status-card strong {
+  color: #29283a;
+  font-size: 13px;
+}
+
+.map-wrapper {
+  overflow: hidden;
+  border: 1px solid #dfdfea;
+  border-radius: 22px;
+  background: white;
+  box-shadow:
+    0 10px 30px
+    rgba(32, 31, 55, 0.07);
+}
+
+.tracking-map {
+  width: 100%;
+  height: 420px;
+}
+
+.coordinate-card {
+  display: grid;
+  grid-template-columns:
+    repeat(3, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.coordinate-card div {
+  padding: 13px;
+  border: 1px solid #e1e1eb;
+  border-radius: 14px;
+  background: white;
+}
+
+.coordinate-card span {
+  display: block;
+  margin-bottom: 4px;
+  color: #9090a0;
+  font-size: 10px;
+}
+
+.coordinate-card strong {
+  color: #302e43;
+  font-size: 13px;
+}
+
+.tracking-button {
+  width: 100%;
+  min-height: 53px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 16px;
+  color: white;
+  font-weight: 900;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tracking-button.start {
+  background:
+    linear-gradient(
+      135deg,
+      #5941d6,
+      #8058ef
+    );
+}
+
+.tracking-button.stop {
+  background:
+    linear-gradient(
+      135deg,
+      #d34b63,
+      #ef6b70
+    );
+}
+
+.tracking-button:disabled {
+  opacity: 0.45;
+}
+
+.tracking-message {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ebe9f7;
+  color: #625e77;
+  text-align: center;
+  font-size: 12px;
+}
+
+.history-header {
+  margin: 25px 0;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.history-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 17px;
+  border: 1px solid #e2e2ec;
+  border-radius: 17px;
+  background: white;
+}
+
+.history-card span {
+  color: #8c8b9a;
+  font-size: 11px;
+}
+
+.history-card h2 {
+  margin: 5px 0;
+  color: #2f2e43;
+  font-size: 18px;
+}
+
+.history-card p {
+  margin: 0;
+  color: #888799;
+  font-size: 12px;
+}
+
+.delete-button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: #fdebef;
+  color: #c0445e;
+  font-size: 19px;
+}
+
+.empty-history {
+  margin-top: 55px;
+  text-align: center;
+  color: #858394;
+}
+
+.empty-history ion-icon {
+  font-size: 55px;
+  color: #7760df;
+}
+
+.empty-history h2 {
+  color: #35334a;
+}
+
+@media (max-width: 650px) {
+  .challenge-header {
+    flex-direction: column;
+  }
+
+  .status-grid {
+    grid-template-columns:
+      repeat(2, 1fr);
+  }
+
+  .tracking-map {
+    height: 370px;
+  }
+
+  .coordinate-card {
+    grid-template-columns: 1fr;
+  }
+}
