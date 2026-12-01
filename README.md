@@ -1,99 +1,52 @@
 # UAO Connect
 
-Aplicación móvil desarrollada con **Ionic + React + TypeScript** para facilitar el reporte y seguimiento de problemas dentro del campus de la Universidad Autónoma de Occidente.
+UAO Connect es una aplicación móvil para reportar, consultar y dar seguimiento a incidencias dentro del campus universitario. El proyecto parte de un prototipo visual creado con Lovable y se implementa como una aplicación móvil con Ionic, React, TypeScript, Capacitor y Firebase.
 
-UAO Connect permite que los usuarios reporten situaciones relacionadas con infraestructura y servicios, consulten los problemas existentes, interactúen con ellos y hagan seguimiento a su estado.
+## Autora
 
-## Funcionalidades
+**Valeria Polanco Muñoz**  
+Ingeniería Multimedia - Universidad Autónoma de Occidente  
+Código: 2221271
 
-### Autenticación
+## Prototipo
+
+El prototipo visual del proyecto fue desarrollado con Lovable.
+
+**Lovable:**  
+https://lovable.dev/projects/6bf4faf5-9d75-4801-857a-e658ae8f3644
+
+El código asociado al prototipo también se conserva en la rama:
+
+```text
+backup-proyecto-anterior
+```
+
+del repositorio independiente de UAO Connect.
+
+## Aplicación final
+
+La aplicación final fue desarrollada con Ionic + React y probada en un dispositivo Android físico.
+
+### Funcionalidades principales
 
 - Registro de usuarios.
-- Inicio de sesión.
-- Cierre de sesión.
-- Gestión de sesión mediante Firebase Authentication.
-
-### Inicio
-
-- Resumen de reportes activos.
-- Estadísticas de infraestructura, servicios y problemas resueltos.
-- Visualización de reportes recientes.
-- Acceso a todos los reportes.
-- Acceso rápido al mapa del campus.
-
-### Creación de reportes
-
-Los usuarios pueden crear reportes indicando:
-
-- Categoría del problema.
-- Descripción.
-- Ubicación.
-- Posición GPS.
-- Fotografía tomada desde el dispositivo.
-
-La aplicación permite conservar temporalmente un borrador mientras se completa el reporte.
-
-### Categorías
-
-Entre las categorías disponibles se encuentran:
-
-- Bebedero.
-- Ascensor.
-- Máquina expendedora.
-- Baño.
-- Iluminación.
-- Aire acondicionado.
-- Accesibilidad.
-- Mobiliario.
-- Otros problemas.
-
-### Mapa del campus
-
-Los reportes se representan sobre el mapa del campus.
-
-Cada marcador permite consultar información del problema y su estado:
-
-- Reportado.
-- En revisión.
-- Resuelto.
-
-Los usuarios también pueden confirmar que un problema continúa existiendo.
-
-El creador de un reporte puede marcarlo como resuelto.
-
-### Comunidad
-
-UAO Connect incluye un espacio de comunidad para facilitar la interacción entre los usuarios de la aplicación.
-
-### Reportes guardados
-
-Los usuarios pueden guardar reportes para consultarlos posteriormente.
-
-Los favoritos se conservan localmente mediante Capacitor Preferences y están asociados al usuario.
-
-### Preferencias
-
-La aplicación permite personalizar la visualización de los reportes.
-
-Actualmente se puede configurar:
-
-- Mostrar u ocultar reportes resueltos.
-- Mostrar primero los reportes más recientes o los más antiguos.
-
-Las preferencias permanecen almacenadas en el dispositivo.
-
-### Perfil
-
-El perfil muestra:
-
-- Información básica del usuario.
-- Cantidad de reportes creados.
-- Problemas confirmados.
-- Reportes resueltos.
-- Historial de reportes del usuario.
-- Acceso a reportes guardados.
-- Preferencias.
-- Cierre de sesión.
+- Inicio y cierre de sesión.
+- Rutas protegidas.
+- Creación de reportes.
+- Categoría y descripción de incidencias.
+- Captura de fotografías desde el dispositivo.
+- Obtención de ubicación mediante GPS.
+- Visualización de reportes en Inicio.
+- Listado completo de reportes.
+- Visualización de reportes en el mapa del campus.
+- Confirmación de reportes.
+- Resolución de reportes.
+- Sección Comunidad.
+- Perfil del usuario.
+- Historial de reportes.
+- Reportes guardados.
+- Preferencias persistentes por usuario.
+- Retroalimentación háptica.
 
 ## Tecnologías utilizadas
 
@@ -104,155 +57,109 @@ El perfil muestra:
 - Capacitor
 - Firebase Authentication
 - Cloud Firestore
-- Capacitor Camera
-- Capacitor Geolocation
-- Capacitor Haptics
-- Capacitor Preferences
-- Ionicons
 - Android Studio
+- Ionicons
 
-## Arquitectura principal
+## APIs y servicios utilizados
+
+### Firebase
+
+- **Firebase Authentication:** registro, login y manejo de sesión.
+- **Cloud Firestore:** almacenamiento y actualización de reportes.
+
+### Capacitor
+
+- **Camera:** captura de evidencia fotográfica.
+- **Geolocation:** ubicación del dispositivo.
+- **Haptics:** retroalimentación física.
+- **Preferences:** persistencia local de favoritos y preferencias.
+
+No se requiere un backend REST propio; Firebase funciona como backend administrado de la aplicación.
+
+## Arquitectura
+
+La aplicación separa las responsabilidades principales en:
 
 ```text
 src/
 ├── components/
 ├── context/
-│   └── AuthContext.tsx
-│
 ├── pages/
-│   ├── Inicio.tsx
-│   ├── Mapa.tsx
-│   ├── Reportar.tsx
-│   ├── Comunidad.tsx
-│   ├── Perfil.tsx
-│   ├── TodosReportes.tsx
-│   ├── Guardados.tsx
-│   ├── Preferencias.tsx
-│   ├── Login.tsx
-│   └── Registro.tsx
-│
 ├── services/
-│   ├── firebase.ts
-│   ├── messages.ts
-│   ├── reports.ts
-│   └── userPreferences.ts
-│
+├── theme/
 ├── App.tsx
 └── main.tsx
 ```
 
+- **Pages:** pantallas principales de la aplicación.
+- **Components:** componentes reutilizables.
+- **Context:** estado compartido, principalmente autenticación.
+- **Services:** acceso a Firebase, reportes y preferencias.
+
+## Persistencia
+
+UAO Connect utiliza dos tipos de persistencia:
+
+### Remota
+
+Firebase Authentication y Cloud Firestore almacenan la información compartida y asociada a los usuarios.
+
+### Local
+
+Capacitor Preferences conserva reportes guardados y preferencias de visualización del usuario.
+
 ## Instalación
-
-Clonar el repositorio:
-
-```bash
-git clone URL_DEL_REPOSITORIO
-cd UAO-Connect
-```
-
-Instalar dependencias:
 
 ```bash
 npm install
 ```
 
-## Ejecutar en desarrollo
+Ejecutar en desarrollo:
 
 ```bash
 npm run dev
 ```
 
-## Compilar
+Compilar:
 
 ```bash
 npm run build
 ```
 
-## Ejecutar en Android
-
-Compilar primero la aplicación:
-
-```bash
-npm run build
-```
-
-Sincronizar Capacitor:
+Sincronizar Android:
 
 ```bash
 npx cap sync android
 ```
 
-Abrir el proyecto nativo:
+Abrir Android Studio:
 
 ```bash
 npx cap open android
 ```
 
-Después se puede ejecutar desde Android Studio en un dispositivo físico o emulador.
+## Pruebas
 
-## Persistencia
+La versión final fue probada en un dispositivo Android físico. Se verificaron autenticación, creación y persistencia de reportes, cámara, geolocalización, navegación, mapa, confirmación y resolución de reportes, favoritos, preferencias y respuesta háptica.
 
-UAO Connect utiliza dos mecanismos principales:
+## Documento final
 
-**Firebase**
-
-Se utiliza para información compartida entre usuarios, incluyendo autenticación, reportes y datos de comunidad.
-
-**Capacitor Preferences**
-
-Se utiliza para información local asociada a la experiencia del usuario, como:
-
-- Reportes guardados.
-- Preferencias de visualización.
-- Borradores temporales.
-
-## Flujo principal
+El documento final del proyecto se encuentra anexado en el repositorio:
 
 ```text
-Registro / Login
-        ↓
-      Inicio
-        ↓
- ┌──────┼──────────┐
- ↓      ↓          ↓
-Mapa  Reportar  Comunidad
- ↓
-Detalle del reporte
- ↓
-Confirmar / Resolver
+UAO_Connect_Documento_Final.pdf
 ```
 
-Desde Perfil también se puede acceder a:
+## Repositorios
+
+**Repositorio independiente:**  
+https://github.com/val-polanco/UAO-Conect
+
+**Repositorio académico:**  
+https://github.com/val-polanco/Homeworks_DesarrolloAppMovil
+
+Rama académica del proyecto:
 
 ```text
-Perfil
-├── Mis reportes
-├── Reportes guardados
-├── Preferencias
-└── Cerrar sesión
+10-Proyecto-Final-UAO-Connect
 ```
-
-## Estado del proyecto
-
-La aplicación fue probada en un dispositivo Android físico.
-
-Se verificaron:
-
-- Autenticación.
-- Persistencia de reportes.
-- Cámara.
-- Fotografías.
-- Geolocalización.
-- Mapa.
-- Confirmación de problemas.
-- Resolución de reportes.
-- Reportes guardados.
-- Preferencias.
-- Persistencia al cerrar y volver a abrir la aplicación.
-
-## Autor
-
-**Valeria Polanco**
-
-Ingeniería Multimedia  
-Universidad Autónoma de Occidente
